@@ -8,7 +8,14 @@ import { PrescriptionArt, RxMark } from "../components/illustrations";
 import { PageHeader } from "../components/PageHeader";
 import { useServices } from "../components/ServicesProvider";
 import { useToast } from "../components/Toast";
-import { DEMO_MEDICINES, DEMO_PATIENTS, DEMO_SCHEDULES, DEMO_TESTS, DEMO_VISIT_NO } from "../data/demoCatalog";
+import {
+  DEMO_MEDICINES,
+  DEMO_PATIENTS,
+  DEMO_REFERRALS,
+  DEMO_SCHEDULES,
+  DEMO_TESTS,
+  DEMO_VISIT_NO,
+} from "../data/demoCatalog";
 import { buildCreatePrescriptionInput } from "../domain/payload";
 
 interface DemoTest {
@@ -40,6 +47,13 @@ export function PrescriptionAddPage() {
   const formNoteId = useId();
   const [patientName, setPatientName] = useState<string>(DEMO_PATIENTS[0]);
   const [drugName, setDrugName] = useState<string>(DEMO_MEDICINES[0]);
+  const [visitNo, setVisitNo] = useState(DEMO_VISIT_NO);
+  const [schedule, setSchedule] = useState<string>(DEMO_SCHEDULES[0]);
+  const [days, setDays] = useState("7");
+  const [referredTo, setReferredTo] = useState("");
+  const [visitingFee, setVisitingFee] = useState("0.00");
+  const [symptoms, setSymptoms] = useState("");
+  const [advice, setAdvice] = useState("");
   const [tests, setTests] = useState<DemoTest[]>(initialTests);
   const [extraDrugs, setExtraDrugs] = useState<DemoDrug[]>(initialExtraDrugs);
   const [errors, setErrors] = useState<{ patientName?: string; drugName?: string }>({});
@@ -49,6 +63,13 @@ export function PrescriptionAddPage() {
   function resetForm() {
     setPatientName(DEMO_PATIENTS[0]);
     setDrugName(DEMO_MEDICINES[0]);
+    setVisitNo(DEMO_VISIT_NO);
+    setSchedule(DEMO_SCHEDULES[0]);
+    setDays("7");
+    setReferredTo("");
+    setVisitingFee("0.00");
+    setSymptoms("");
+    setAdvice("");
     setTests(initialTests());
     setExtraDrugs(initialExtraDrugs());
     setErrors({});
@@ -104,7 +125,13 @@ export function PrescriptionAddPage() {
       <form className="fc-card fc-card-pad" onSubmit={(event) => void onSubmit(event)} aria-busy={saving}>
         <div className="fc-rx-grid">
           <FormField id="visit-no" label="Visit No" required demoOnly>
-            <input id="visit-no" className="fc-input is-demo" value={DEMO_VISIT_NO} disabled aria-describedby={formNoteId} />
+            <input
+              id="visit-no"
+              className="fc-input is-demo"
+              value={visitNo}
+              onChange={(event) => setVisitNo(event.target.value)}
+              aria-describedby={formNoteId}
+            />
           </FormField>
           <FormField
             id="patient"
@@ -139,7 +166,17 @@ export function PrescriptionAddPage() {
             </h2>
             {tests.map((test, index) => (
               <div className="fc-test-row" key={test.id}>
-                <select className="fc-select is-demo" value={test.value} disabled aria-label={`Demo test ${index + 1}`} aria-describedby={formNoteId}>
+                <select
+                  className="fc-select is-demo"
+                  value={test.value}
+                  aria-label={`Demo test ${index + 1}`}
+                  aria-describedby={formNoteId}
+                  onChange={(event) =>
+                    setTests((current) =>
+                      current.map((item) => (item.id === test.id ? { ...item, value: event.target.value } : item)),
+                    )
+                  }
+                >
                   <option value="">-- Choose Test --</option>
                   {DEMO_TESTS.map((option) => (
                     <option key={option} value={option}>
@@ -199,14 +236,26 @@ export function PrescriptionAddPage() {
                     </option>
                   ))}
                 </select>
-                <select className="fc-select is-demo" value="1+1+1" disabled aria-label="Demo schedule" aria-describedby={formNoteId}>
+                <select
+                  className="fc-select is-demo"
+                  value={schedule}
+                  aria-label="Demo schedule"
+                  aria-describedby={formNoteId}
+                  onChange={(event) => setSchedule(event.target.value)}
+                >
                   {DEMO_SCHEDULES.map((schedule) => (
                     <option key={schedule} value={schedule}>
                       {schedule}
                     </option>
                   ))}
                 </select>
-                <input className="fc-input is-demo" value="7" disabled aria-label="Demo days" aria-describedby={formNoteId} />
+                <input
+                  className="fc-input is-demo"
+                  value={days}
+                  aria-label="Demo days"
+                  aria-describedby={formNoteId}
+                  onChange={(event) => setDays(event.target.value)}
+                />
                 <button
                   type="button"
                   className="fc-icon-btn is-add"
@@ -228,7 +277,17 @@ export function PrescriptionAddPage() {
               ) : null}
               {extraDrugs.map((drug, index) => (
                 <div className="fc-drug-row" key={drug.id}>
-                  <select className="fc-select is-demo" value={drug.value} disabled aria-label={`Demo medicine ${index + 2}`} aria-describedby={formNoteId}>
+                  <select
+                    className="fc-select is-demo"
+                    value={drug.value}
+                    aria-label={`Demo medicine ${index + 2}`}
+                    aria-describedby={formNoteId}
+                    onChange={(event) =>
+                      setExtraDrugs((current) =>
+                        current.map((item) => (item.id === drug.id ? { ...item, value: event.target.value } : item)),
+                      )
+                    }
+                  >
                     <option value="">-- Choose Medicine --</option>
                     {DEMO_MEDICINES.map((medicine) => (
                       <option key={medicine} value={medicine}>
@@ -236,14 +295,32 @@ export function PrescriptionAddPage() {
                       </option>
                     ))}
                   </select>
-                  <select className="fc-select is-demo" value={drug.schedule} disabled aria-label={`Demo schedule ${index + 2}`}>
+                  <select
+                    className="fc-select is-demo"
+                    value={drug.schedule}
+                    aria-label={`Demo schedule ${index + 2}`}
+                    onChange={(event) =>
+                      setExtraDrugs((current) =>
+                        current.map((item) => (item.id === drug.id ? { ...item, schedule: event.target.value } : item)),
+                      )
+                    }
+                  >
                     {DEMO_SCHEDULES.map((schedule) => (
                       <option key={schedule} value={schedule}>
                         {schedule}
                       </option>
                     ))}
                   </select>
-                  <input className="fc-input is-demo" value={drug.days} disabled aria-label={`Demo days ${index + 2}`} />
+                  <input
+                    className="fc-input is-demo"
+                    value={drug.days}
+                    aria-label={`Demo days ${index + 2}`}
+                    onChange={(event) =>
+                      setExtraDrugs((current) =>
+                        current.map((item) => (item.id === drug.id ? { ...item, days: event.target.value } : item)),
+                      )
+                    }
+                  />
                   <button
                     type="button"
                     className="fc-icon-btn is-remove"
@@ -259,32 +336,52 @@ export function PrescriptionAddPage() {
           </section>
 
           <FormField id="referred-to" label="Referred To" demoOnly>
-            <select id="referred-to" className="fc-select is-demo" disabled defaultValue="" aria-describedby={formNoteId}>
+            <select
+              id="referred-to"
+              className="fc-select is-demo"
+              value={referredTo}
+              aria-describedby={formNoteId}
+              onChange={(event) => setReferredTo(event.target.value)}
+            >
               <option value="">-- Select Doctor / Department --</option>
+              {DEMO_REFERRALS.map((referral) => (
+                <option key={referral} value={referral}>
+                  {referral}
+                </option>
+              ))}
             </select>
           </FormField>
           <FormField id="visiting-fee" label="Visiting Fee" required demoOnly>
             <div className="fc-affix">
               <span aria-hidden="true">$</span>
-              <input id="visiting-fee" value="0.00" disabled aria-label="Visiting fee in CAD, demo only" aria-describedby={formNoteId} />
+              <input
+                id="visiting-fee"
+                value={visitingFee}
+                inputMode="decimal"
+                aria-label="Visiting fee in CAD, demo only"
+                aria-describedby={formNoteId}
+                onChange={(event) => setVisitingFee(event.target.value)}
+              />
             </div>
           </FormField>
           <FormField id="symptoms" label="Patient's Problems / Symptoms Description" demoOnly>
             <textarea
               id="symptoms"
               className="fc-textarea is-demo"
-              disabled
+              value={symptoms}
               placeholder="Enter patient's problems or symptoms..."
               aria-describedby={formNoteId}
+              onChange={(event) => setSymptoms(event.target.value)}
             />
           </FormField>
           <FormField id="advice" label="Advice" demoOnly>
             <textarea
               id="advice"
               className="fc-textarea is-demo"
-              disabled
+              value={advice}
               placeholder="Enter advice / instructions..."
               aria-describedby={formNoteId}
+              onChange={(event) => setAdvice(event.target.value)}
             />
           </FormField>
         </div>
