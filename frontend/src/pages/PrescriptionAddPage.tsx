@@ -1,0 +1,323 @@
+import { ArrowLeft, ClipboardList, Pill, Plus, RotateCcw, Send, X } from "lucide-react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { messageFromUnknown } from "../api/errors";
+import { Button } from "../components/Button";
+import { FormField } from "../components/FormField";
+import { PrescriptionArt, RxMark } from "../components/illustrations";
+import { PageHeader } from "../components/PageHeader";
+import { useServices } from "../components/ServicesProvider";
+import { useToast } from "../components/Toast";
+import { DEMO_MEDICINES, DEMO_PATIENTS, DEMO_SCHEDULES, DEMO_TESTS, DEMO_VISIT_NO } from "../data/demoCatalog";
+import { buildCreatePrescriptionInput } from "../domain/payload";
+
+interface DemoTest {
+  id: string;
+  value: string;
+}
+
+interface DemoDrug {
+  id: string;
+  value: string;
+  schedule: string;
+  days: string;
+}
+
+const initialTests = (): DemoTest[] => [
+  { id: "test-1", value: DEMO_TESTS[0] },
+  { id: "test-2", value: "" },
+];
+
+const initialExtraDrugs = (): DemoDrug[] => [
+  { id: "drug-2", value: "Fluclox 500 mg", schedule: "1+1+1", days: "5" },
+];
+
+export function PrescriptionAddPage() {
+  const { api, mode } = useServices();
+  const { pushToast } = useToast();
+  const navigate = useNavigate();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const formNoteId = useId();
+  const [patientName, setPatientName] = useState<string>(DEMO_PATIENTS[0]);
+  const [drugName, setDrugName] = useState<string>(DEMO_MEDICINES[0]);
+  const [tests, setTests] = useState<DemoTest[]>(initialTests);
+  const [extraDrugs, setExtraDrugs] = useState<DemoDrug[]>(initialExtraDrugs);
+  const [errors, setErrors] = useState<{ patientName?: string; drugName?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  function resetForm() {
+    setPatientName(DEMO_PATIENTS[0]);
+    setDrugName(DEMO_MEDICINES[0]);
+    setTests(initialTests());
+    setExtraDrugs(initialExtraDrugs());
+    setErrors({});
+    setFormError(null);
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input = buildCreatePrescriptionInput(patientName, drugName);
+    const nextErrors: { patientName?: string; drugName?: string } = {};
+    if (!input.patientName) nextErrors.patientName = "Choose a demo patient.";
+    if (!input.drugName) nextErrors.drugName = "Choose a medicine.";
+    setErrors(nextErrors);
+    if (nextErrors.patientName || nextErrors.drugName) return;
+
+    setSaving(true);
+    setFormError(null);
+    try {
+      const created = await api.create(input);
+      pushToast({
+        tone: "success",
+        text:
+          mode === "local"
+            ? `${created.id} saved in this browser as Pending.`
+            : `${created.id} saved. Status is Pending.`,
+      });
+      navigate(`/prescriptions/${created.id}`);
+    } catch (reason) {
+      const message = messageFromUnknown(reason);
+      setFormError(message);
+      pushToast({ tone: "error", text: message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Prescription Add"
+        icon={<RxMark />}
+        crumbs={[
+          { label: "Dashboard", to: "/" },
+          { label: "Prescriptions", to: "/prescriptions" },
+          { label: "Add Prescription" },
+        ]}
+        actions={
+          <Button variant="secondary" to="/prescriptions" icon={<ArrowLeft size={16} />}>
+            Back
+          </Button>
+        }
+      />
+      <form className="fc-card fc-card-pad" onSubmit={(event) => void onSubmit(event)} aria-busy={saving}>
+        <div className="fc-rx-grid">
+          <FormField id="visit-no" label="Visit No" required demoOnly>
+            <input id="visit-no" className="fc-input is-demo" value={DEMO_VISIT_NO} disabled aria-describedby={formNoteId} />
+          </FormField>
+          <FormField
+            id="patient"
+            label="Patient"
+            required
+            error={errors.patientName}
+            aside={
+              <button type="button" className="fc-text-link" onClick={() => dialogRef.current?.showModal()}>
+                New patient? <Plus size={14} /> Add Patient
+              </button>
+            }
+          >
+            <select
+              id="patient"
+              className="fc-select"
+              value={patientName}
+              aria-invalid={Boolean(errors.patientName)}
+              onChange={(event) => setPatientName(event.target.value)}
+            >
+              <option value="">Select a demo patient</option>
+              {DEMO_PATIENTS.map((patient) => (
+                <option key={patient} value={patient}>
+                  {patient}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <section>
+            <h2 className="fc-section-title">
+              <ClipboardList size={18} /> Diagnosis Test
+            </h2>
+            {tests.map((test, index) => (
+              <div className="fc-test-row" key={test.id}>
+                <select className="fc-select is-demo" value={test.value} disabled aria-label={`Demo test ${index + 1}`} aria-describedby={formNoteId}>
+                  <option value="">-- Choose Test --</option>
+                  {DEMO_TESTS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {index === 0 ? (
+                  <button
+                    type="button"
+                    className="fc-icon-btn is-add"
+                    aria-label="Add demo diagnosis row"
+                    onClick={() => setTests((current) => [...current, { id: crypto.randomUUID(), value: "" }])}
+                  >
+                    <Plus size={16} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="fc-icon-btn is-remove"
+                    aria-label={`Remove demo diagnosis row ${index + 1}`}
+                    onClick={() => setTests((current) => current.filter((item) => item.id !== test.id))}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </section>
+
+          <section className="fc-drug-with-art">
+            <div>
+              <h2 className="fc-section-title">
+                <Pill size={18} /> Drug / Medicine
+              </h2>
+              <div className="fc-drug-labels">
+                <span>
+                  Medicine <span className="fc-req">*</span>
+                </span>
+                <span>Schedule</span>
+                <span>Days</span>
+                <span className="fc-sr">Row action</span>
+              </div>
+              <div className="fc-drug-row">
+                <select
+                  id="medicine"
+                  className="fc-select"
+                  value={drugName}
+                  aria-invalid={Boolean(errors.drugName)}
+                  aria-label="Medicine"
+                  onChange={(event) => setDrugName(event.target.value)}
+                >
+                  <option value="">Select a medicine</option>
+                  {DEMO_MEDICINES.map((medicine) => (
+                    <option key={medicine} value={medicine}>
+                      {medicine}
+                    </option>
+                  ))}
+                </select>
+                <select className="fc-select is-demo" value="1+1+1" disabled aria-label="Demo schedule" aria-describedby={formNoteId}>
+                  {DEMO_SCHEDULES.map((schedule) => (
+                    <option key={schedule} value={schedule}>
+                      {schedule}
+                    </option>
+                  ))}
+                </select>
+                <input className="fc-input is-demo" value="7" disabled aria-label="Demo days" aria-describedby={formNoteId} />
+                <button
+                  type="button"
+                  className="fc-icon-btn is-add"
+                  aria-label="Add demo medicine row"
+                  onClick={() =>
+                    setExtraDrugs((current) => [
+                      ...current,
+                      { id: crypto.randomUUID(), value: "", schedule: "1+1+1", days: "1" },
+                    ])
+                  }
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+              {errors.drugName ? (
+                <p className="fc-field-error" role="alert">
+                  {errors.drugName}
+                </p>
+              ) : null}
+              {extraDrugs.map((drug, index) => (
+                <div className="fc-drug-row" key={drug.id}>
+                  <select className="fc-select is-demo" value={drug.value} disabled aria-label={`Demo medicine ${index + 2}`} aria-describedby={formNoteId}>
+                    <option value="">-- Choose Medicine --</option>
+                    {DEMO_MEDICINES.map((medicine) => (
+                      <option key={medicine} value={medicine}>
+                        {medicine}
+                      </option>
+                    ))}
+                  </select>
+                  <select className="fc-select is-demo" value={drug.schedule} disabled aria-label={`Demo schedule ${index + 2}`}>
+                    {DEMO_SCHEDULES.map((schedule) => (
+                      <option key={schedule} value={schedule}>
+                        {schedule}
+                      </option>
+                    ))}
+                  </select>
+                  <input className="fc-input is-demo" value={drug.days} disabled aria-label={`Demo days ${index + 2}`} />
+                  <button
+                    type="button"
+                    className="fc-icon-btn is-remove"
+                    aria-label={`Remove demo medicine row ${index + 2}`}
+                    onClick={() => setExtraDrugs((current) => current.filter((item) => item.id !== drug.id))}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <PrescriptionArt className="fc-rx-art" />
+          </section>
+
+          <FormField id="referred-to" label="Referred To" demoOnly>
+            <select id="referred-to" className="fc-select is-demo" disabled defaultValue="" aria-describedby={formNoteId}>
+              <option value="">-- Select Doctor / Department --</option>
+            </select>
+          </FormField>
+          <FormField id="visiting-fee" label="Visiting Fee" required demoOnly>
+            <div className="fc-affix">
+              <span aria-hidden="true">$</span>
+              <input id="visiting-fee" value="0.00" disabled aria-label="Visiting fee in CAD, demo only" aria-describedby={formNoteId} />
+            </div>
+          </FormField>
+          <FormField id="symptoms" label="Patient's Problems / Symptoms Description" demoOnly>
+            <textarea
+              id="symptoms"
+              className="fc-textarea is-demo"
+              disabled
+              placeholder="Enter patient's problems or symptoms..."
+              aria-describedby={formNoteId}
+            />
+          </FormField>
+          <FormField id="advice" label="Advice" demoOnly>
+            <textarea
+              id="advice"
+              className="fc-textarea is-demo"
+              disabled
+              placeholder="Enter advice / instructions..."
+              aria-describedby={formNoteId}
+            />
+          </FormField>
+        </div>
+        <p id={formNoteId} className="fc-form-note">
+          Saved to the API: patient and medicine. Every other field is demo-only and is not submitted.
+        </p>
+        {formError ? (
+          <p className="fc-field-error" role="alert">
+            {formError}
+          </p>
+        ) : null}
+        <div className="fc-actions">
+          <Button type="submit" disabled={saving} icon={<Send size={16} />}>
+            {saving ? "Saving…" : "Submit"}
+          </Button>
+          <Button variant="secondary" onClick={resetForm} disabled={saving} icon={<RotateCcw size={16} />}>
+            Clear
+          </Button>
+        </div>
+      </form>
+      <dialog className="fc-dialog" ref={dialogRef} aria-labelledby="add-patient-title">
+        <h2 id="add-patient-title">Add Patient</h2>
+        <p>
+          Patient registration is not part of P1-01. Choose one of the fictional patients already in the list. Real
+          patient information is not used.
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => dialogRef.current?.close()}
+        >
+          Close
+        </Button>
+      </dialog>
+    </>
+  );
+}
