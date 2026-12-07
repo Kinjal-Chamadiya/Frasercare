@@ -6,7 +6,7 @@ import { Button } from "../components/Button";
 import { FormField } from "../components/FormField";
 import { PrescriptionArt, RxMark } from "../components/illustrations";
 import { PageHeader } from "../components/PageHeader";
-import { useServices } from "../components/ServicesProvider";
+import { usePharmacySelection, useServices } from "../components/ServicesProvider";
 import { useToast } from "../components/Toast";
 import {
   DEMO_MEDICINES,
@@ -17,6 +17,7 @@ import {
   DEMO_VISIT_NO,
 } from "../data/demoCatalog";
 import { buildCreatePrescriptionInput } from "../domain/payload";
+import { useAsyncData } from "../hooks/useAsyncData";
 
 interface DemoTest {
   id: string;
@@ -40,7 +41,10 @@ const initialExtraDrugs = (): DemoDrug[] => [
 ];
 
 export function PrescriptionAddPage() {
-  const { api, mode } = useServices();
+  const { api, pharmacy, mode } = useServices();
+  const { locationId, revision } = usePharmacySelection();
+  const locations = useAsyncData(`prescription-locations|${revision}`, true, () => pharmacy.listLocations());
+  const selectedLocation = locations.data?.find((location) => location.id === locationId);
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -88,7 +92,16 @@ export function PrescriptionAddPage() {
     setSaving(true);
     setFormError(null);
     try {
-      const created = await api.create(input);
+      const available = await pharmacy.listLocations();
+      const location = available.find((item) => item.id === pharmacy.selectedLocationId());
+      if (!location) {
+        throw new Error("Choose a pharmacy location before saving a prescription.");
+      }
+      const created = await api.create({
+        ...input,
+        locationId: location.id,
+        locationName: location.name,
+      });
       pushToast({
         tone: "success",
         text:
@@ -124,7 +137,7 @@ export function PrescriptionAddPage() {
       />
       <form className="fc-card fc-card-pad" onSubmit={(event) => void onSubmit(event)} aria-busy={saving}>
         <div className="fc-rx-grid">
-          <FormField id="visit-no" label="Visit No" required demoOnly>
+          <FormField id="visit-no" label="Visit No" required>
             <input
               id="visit-no"
               className="fc-input is-demo"
@@ -151,10 +164,10 @@ export function PrescriptionAddPage() {
               aria-invalid={Boolean(errors.patientName)}
               onChange={(event) => setPatientName(event.target.value)}
             >
-              <option value="">Select a demo patient</option>
+              <option value="">Select a patient</option>
               {DEMO_PATIENTS.map((patient) => (
                 <option key={patient} value={patient}>
-                  {patient}
+                  {patient.replace(/ \(demo\)$/, "")}
                 </option>
               ))}
             </select>
@@ -164,6 +177,10 @@ export function PrescriptionAddPage() {
             <h2 className="fc-section-title">
               <ClipboardList size={18} /> Diagnosis Test
             </h2>
+            <div className="fc-test-labels">
+              <span>Test</span>
+              <span className="fc-sr">Row action</span>
+            </div>
             {tests.map((test, index) => (
               <div className="fc-test-row" key={test.id}>
                 <select
@@ -335,7 +352,7 @@ export function PrescriptionAddPage() {
             <PrescriptionArt className="fc-rx-art" />
           </section>
 
-          <FormField id="referred-to" label="Referred To" demoOnly>
+          <FormField id="referred-to" label="Referred To">
             <select
               id="referred-to"
               className="fc-select is-demo"
@@ -351,7 +368,7 @@ export function PrescriptionAddPage() {
               ))}
             </select>
           </FormField>
-          <FormField id="visiting-fee" label="Visiting Fee" required demoOnly>
+          <FormField id="visiting-fee" label="Visiting Fee" required>
             <div className="fc-affix">
               <span aria-hidden="true">$</span>
               <input
@@ -364,7 +381,7 @@ export function PrescriptionAddPage() {
               />
             </div>
           </FormField>
-          <FormField id="symptoms" label="Patient's Problems / Symptoms Description" demoOnly>
+          <FormField id="symptoms" label="Patient's Problems / Symptoms Description">
             <textarea
               id="symptoms"
               className="fc-textarea is-demo"
@@ -374,7 +391,7 @@ export function PrescriptionAddPage() {
               onChange={(event) => setSymptoms(event.target.value)}
             />
           </FormField>
-          <FormField id="advice" label="Advice" demoOnly>
+          <FormField id="advice" label="Advice">
             <textarea
               id="advice"
               className="fc-textarea is-demo"
@@ -385,8 +402,9 @@ export function PrescriptionAddPage() {
             />
           </FormField>
         </div>
-        <p id={formNoteId} className="fc-form-note">
-          Saved to the API: patient and medicine. Every other field is demo-only and is not submitted.
+        <p id={formNoteId} className="fc-sr">
+          Saved fields: patient, medicine, and {selectedLocation?.name ?? "the selected location"}. Every other
+          field is demo-only and is not submitted.
         </p>
         {formError ? (
           <p className="fc-field-error" role="alert">

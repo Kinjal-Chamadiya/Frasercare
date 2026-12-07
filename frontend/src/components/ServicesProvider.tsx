@@ -1,10 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createPharmacyApi } from "../api/createPharmacyApi";
 import { createPrescriptionApi, type DataMode } from "../api/createPrescriptionApi";
+import type { PharmacyApi } from "../api/pharmacyApi";
 import type { PrescriptionApi } from "../api/prescriptionApi";
 import { useAuth } from "../auth/AuthProvider";
 
 interface Services {
   api: PrescriptionApi;
+  pharmacy: PharmacyApi;
   mode: DataMode;
 }
 
@@ -16,8 +19,18 @@ export function useServices(): Services {
   return value;
 }
 
+export function usePharmacySelection(): { locationId: string; revision: number } {
+  const { pharmacy } = useServices();
+  const snapshot = useSyncExternalStore(pharmacy.subscribe, pharmacy.getSnapshot, pharmacy.getSnapshot);
+  const [locationId = "", revision = "0"] = snapshot.split("|");
+  return { locationId, revision: Number(revision) || 0 };
+}
+
 export function ServicesProvider({ children }: { children: ReactNode }) {
-  const services = useMemo(() => createPrescriptionApi(), []);
+  const services = useMemo(
+    () => ({ ...createPrescriptionApi(), pharmacy: createPharmacyApi() }),
+    [],
+  );
   const { user } = useAuth();
 
   useEffect(() => {

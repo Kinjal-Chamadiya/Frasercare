@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../components/Button";
 import { DataTable, type DataColumn } from "../components/DataTable";
+import { EditMedicineDialog } from "../components/EditMedicineDialog";
 import { EmptyState, ErrorState, LoadingState } from "../components/AsyncState";
 import { PageHeader } from "../components/PageHeader";
 import { Pager } from "../components/Pager";
 import { SearchField } from "../components/SearchField";
-import { useServices } from "../components/ServicesProvider";
+import { usePharmacySelection, useServices } from "../components/ServicesProvider";
 import { StatusBadge } from "../components/StatusBadge";
 import { formatDate } from "../domain/format";
 import { isPrescriptionStatus, type PrescriptionStatus } from "../domain/status";
@@ -18,6 +19,7 @@ const PAGE_SIZE = 8;
 
 export function PrescriptionListPage() {
   const { api } = useServices();
+  const { locationId } = usePharmacySelection();
   const [params, setParams] = useSearchParams();
   const search = params.get("search") ?? "";
   const statusParam = params.get("status") ?? "";
@@ -27,6 +29,7 @@ export function PrescriptionListPage() {
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
   const [draft, setDraft] = useState(search);
   const [trackedSearch, setTrackedSearch] = useState(search);
+  const [editingId, setEditingId] = useState<string | null>(null);
   if (search !== trackedSearch) {
     setTrackedSearch(search);
     setDraft(search);
@@ -48,9 +51,9 @@ export function PrescriptionListPage() {
   }, [draft, search, setParams]);
 
   const result = useAsyncData(
-    `${search}|${status}|${from}|${to}|${page}`,
+    `${search}|${status}|${from}|${to}|${page}|${locationId}`,
     !dateError,
-    () => api.list({ search, status, from, to, page, pageSize: PAGE_SIZE }),
+    () => api.list({ search, status, from, to, page, pageSize: PAGE_SIZE, locationId }),
   );
 
   function update(next: Record<string, string | null>, resetPage = true) {
@@ -69,15 +72,21 @@ export function PrescriptionListPage() {
     { key: "id", header: "Prescription ID", render: (row) => row.id },
     { key: "patient", header: "Patient Name", render: (row) => row.patientName },
     { key: "drug", header: "Drug Name", render: (row) => row.drugName },
+    { key: "location", header: "Location", render: (row) => row.locationName || "Not assigned" },
     { key: "status", header: "Status", render: (row) => <StatusBadge status={row.status} /> },
     { key: "date", header: "Created Date", render: (row) => formatDate(row.createdAt) },
     {
       key: "actions",
       header: "Actions",
       render: (row) => (
-        <Link to={`/prescriptions/${row.id}`} className="fc-text-link">
-          View
-        </Link>
+        <div className="fc-row-actions">
+          <Link to={`/prescriptions/${row.id}`} className="fc-text-link">
+            View
+          </Link>
+          <button type="button" className="fc-text-link" onClick={() => setEditingId(row.id)}>
+            Edit
+          </button>
+        </div>
       ),
     },
   ];
@@ -133,6 +142,11 @@ export function PrescriptionListPage() {
           </>
         ) : null}
       </section>
+      <EditMedicineDialog
+        prescriptionId={editingId}
+        onClose={() => setEditingId(null)}
+        onSaved={() => result.reload()}
+      />
     </>
   );
 }

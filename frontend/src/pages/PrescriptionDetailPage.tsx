@@ -107,6 +107,10 @@ export function PrescriptionDetailPage() {
                 <dd>{data.prescription.drugName}</dd>
               </div>
               <div>
+                <dt>Location</dt>
+                <dd>{data.prescription.locationName || "Not assigned"}</dd>
+              </div>
+              <div>
                 <dt>Created</dt>
                 <dd>{formatDateTime(data.prescription.createdAt)}</dd>
               </div>

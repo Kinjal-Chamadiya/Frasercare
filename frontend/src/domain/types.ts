@@ -6,6 +6,8 @@ export interface Prescription {
   drugName: string;
   status: PrescriptionStatus;
   createdAt: string;
+  locationId?: string;
+  locationName?: string;
 }
 
 export interface AuditEvent {
@@ -21,6 +23,8 @@ export interface AuditEvent {
 export interface CreatePrescriptionInput {
   patientName: string;
   drugName: string;
+  locationId?: string;
+  locationName?: string;
 }
 
 export interface PrescriptionQuery {
@@ -28,6 +32,7 @@ export interface PrescriptionQuery {
   status?: PrescriptionStatus | "";
   from?: string;
   to?: string;
+  locationId?: string;
   page?: number;
   pageSize?: number;
 }

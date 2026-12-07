@@ -20,6 +20,7 @@ function prescriptionQuery(query: PrescriptionQuery): string {
   if (query.status) params.set("status", query.status);
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);
+  if (query.locationId) params.set("locationId", query.locationId);
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
   return params.toString();
@@ -58,6 +59,9 @@ export class RemotePrescriptionApi implements PrescriptionApi {
         body: JSON.stringify({
           patientName: input.patientName.trim(),
           drugName: input.drugName.trim(),
+          ...(input.locationId
+            ? { locationId: input.locationId, locationName: input.locationName ?? "" }
+            : {}),
         }),
       }),
     );

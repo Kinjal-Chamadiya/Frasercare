@@ -55,3 +55,27 @@ export function PrescriptionArt({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function LoginArt({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 280 220" aria-hidden="true">
+      <ellipse cx="140" cy="168" rx="108" ry="28" fill="#E7DFF3" />
+      <circle cx="92" cy="108" r="78" fill="#F4F0FC" />
+      <path d="M48 78c18-34 62-46 92-22" fill="none" stroke="#D9CDEA" strokeWidth="8" strokeLinecap="round" />
+      <path d="M168 58c22 8 34 28 28 52" fill="none" stroke="#E4D7F2" strokeWidth="8" strokeLinecap="round" />
+      <rect x="62" y="46" width="108" height="132" rx="16" fill="#FFFFFF" stroke="#55258A" strokeWidth="3" />
+      <path d="M62 68h108v-6a16 16 0 0 0-16-16H78a16 16 0 0 0-16 16v6Z" fill="#55258A" />
+      <rect x="98" y="36" width="36" height="18" rx="5" fill="#C9B6E4" />
+      <text x="116" y="128" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="36" fontWeight="700" fill="#55258A">
+        Rx
+      </text>
+      <rect x="82" y="142" width="68" height="7" rx="3.5" fill="#E6DDF2" />
+      <rect x="82" y="156" width="46" height="7" rx="3.5" fill="#E6DDF2" />
+      <rect x="168" y="92" width="46" height="78" rx="14" fill="#55258A" />
+      <rect x="176" y="74" width="30" height="24" rx="7" fill="#EDE6F6" />
+      <path d="M191 118v16M183 126h16" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+      <rect x="196" y="156" width="62" height="22" rx="11" fill="#6E8CFF" transform="rotate(-18 227 167)" />
+      <rect x="214" y="164" width="18" height="22" rx="9" fill="#FFFFFF" transform="rotate(-18 223 175)" />
+    </svg>
+  );
+}
