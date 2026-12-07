@@ -24,4 +24,11 @@ export const DEMO_TESTS = [
 
 export const DEMO_SCHEDULES = ["1+1+1", "1+0+1", "0+0+1", "1+1+0"] as const;
 
+export const DEMO_REFERRALS = [
+  "Family Medicine",
+  "Cardiology",
+  "Endocrinology",
+  "Walk-in clinic",
+] as const;
+
 export const DEMO_VISIT_NO = "692558";

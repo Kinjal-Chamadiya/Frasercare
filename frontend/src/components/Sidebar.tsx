@@ -77,8 +77,25 @@ const NAV: NavItem[] = [
     ],
   },
   { label: "Audit Logs", to: "/audit-logs", icon: ScrollText },
-  { label: "Settings", to: "/settings", icon: Settings },
+  {
+    label: "Settings",
+    to: "/settings",
+    icon: Settings,
+    children: [
+      { label: "Pharmacy Setup", to: "/settings/pharmacy" },
+      { label: "Location Management", to: "/settings/locations" },
+      { label: "Users & Roles", to: "/settings/users" },
+    ],
+  },
 ];
+
+function childIsActive(pathname: string, child: NavChild, siblings: NavChild[]): boolean {
+  if (pathname === child.to) return true;
+  if (!pathname.startsWith(`${child.to}/`)) return false;
+  return !siblings.some(
+    (other) => other.to !== child.to && (pathname === other.to || pathname.startsWith(`${other.to}/`)),
+  );
+}
 
 function isActive(pathname: string, to: string): boolean {
   if (to === "/") return pathname === "/";
@@ -126,7 +143,8 @@ export function Sidebar({
       <nav className="fc-nav">
         {NAV.map((item) => {
           const active = isActive(pathname, item.to);
-          const expanded = openGroups.includes(item.to);
+          const childOpen = item.children?.some((child) => childIsActive(pathname, child, item.children ?? [])) ?? false;
+          const expanded = openGroups.includes(item.to) || childOpen;
           return (
             <div key={item.to} className="fc-nav-group">
               <div className={`fc-nav-item ${active ? "is-active" : ""}`}>
@@ -161,7 +179,8 @@ export function Sidebar({
                     <Link
                       key={child.to + child.label}
                       to={child.to}
-                      aria-current={pathname === child.to ? "page" : undefined}
+                      className={childIsActive(pathname, child, item.children ?? []) ? "is-active" : undefined}
+                      aria-current={childIsActive(pathname, child, item.children ?? []) ? "page" : undefined}
                       onClick={onNavigate}
                     >
                       {child.label}

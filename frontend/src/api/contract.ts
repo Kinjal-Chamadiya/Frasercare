@@ -30,3 +30,26 @@ export const prescriptionPaths = {
 } as const;
 
 export const STATUS_CHANGE_ACTION = "PrescriptionStatusChanged";
+
+/**
+ * P1-02 pharmacy and location contract.
+ * These routes are used only when VITE_API_BASE_URL is set.
+ * Regulatory IDs are college or pharmacy licence numbers, not drug DINs.
+ *
+ * GET  /api/pharmacy
+ * PUT  /api/pharmacy
+ * GET  /api/locations
+ * POST /api/locations
+ * GET  /api/locations/{id}
+ * PUT  /api/locations/{id}
+ * PUT  /api/locations/{id}/holidays
+ * DELETE /api/locations/{id}/holidays/{holidayId}
+ */
+export const pharmacyPaths = {
+  profile: "/api/pharmacy",
+  locations: "/api/locations",
+  location: (id: string) => `/api/locations/${encodeURIComponent(id)}`,
+  holidays: (locationId: string) => `/api/locations/${encodeURIComponent(locationId)}/holidays`,
+  holiday: (locationId: string, holidayId: string) =>
+    `/api/locations/${encodeURIComponent(locationId)}/holidays/${encodeURIComponent(holidayId)}`,
+} as const;

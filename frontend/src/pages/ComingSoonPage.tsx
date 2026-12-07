@@ -20,7 +20,12 @@ export function ComingSoonPage({ title, description }: ComingSoonPageProps) {
       />
       <section className="fc-card fc-soon">
         <h2>Coming soon</h2>
-        <p>{description ?? `${resolved} is not part of the P1-01 prescription workflow.`}</p>
+        <p>
+          {description ??
+            (pathname.startsWith("/settings")
+              ? `${resolved} is not part of pharmacy and location setup yet.`
+              : `${resolved} is not part of the P1-01 prescription workflow.`)}
+        </p>
         <Button to="/prescriptions">Go to prescriptions</Button>
       </section>
     </>

@@ -2,6 +2,7 @@ import { STATUS_CHANGE_ACTION } from "./contract";
 import { ApiError } from "./errors";
 import type { PrescriptionApi } from "./prescriptionApi";
 import { dateKey } from "../domain/format";
+import { VANCOUVER_LOCATION_ID } from "../domain/pharmacy";
 import { nextStatus, statusLabel, type PrescriptionStatus } from "../domain/status";
 import type {
   AuditEvent,
@@ -38,6 +39,8 @@ function createSeed(now: Date): Store {
       drugName: "Amoxicillin 500 mg",
       status: "Pending",
       createdAt: daysAgo(now, 0),
+      locationId: VANCOUVER_LOCATION_ID,
+      locationName: "Vancouver Branch",
     },
     {
       id: "RX-10471",
@@ -133,7 +136,14 @@ function createSeed(now: Date): Store {
     },
   ];
 
-  return { prescriptions, auditEvents };
+  return {
+    prescriptions: prescriptions.map((item) => ({
+      ...item,
+      locationId: item.locationId ?? VANCOUVER_LOCATION_ID,
+      locationName: item.locationName ?? "Vancouver Branch",
+    })),
+    auditEvents,
+  };
 }
 
 function readStore(storage: Storage, now: () => Date, seed: boolean): Store {
@@ -141,7 +151,16 @@ function readStore(storage: Storage, now: () => Date, seed: boolean): Store {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Store;
-      if (Array.isArray(parsed.prescriptions) && Array.isArray(parsed.auditEvents)) return parsed;
+      if (Array.isArray(parsed.prescriptions) && Array.isArray(parsed.auditEvents)) {
+        let changed = false;
+        parsed.prescriptions = parsed.prescriptions.map((item) => {
+          if (item.locationId) return item;
+          changed = true;
+          return { ...item, locationId: VANCOUVER_LOCATION_ID, locationName: "Vancouver Branch" };
+        });
+        if (changed) storage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        return parsed;
+      }
     } catch {
       // Replace a corrupt demo cache with a fresh one.
     }
@@ -200,6 +219,7 @@ export function createLocalPrescriptionApi(storage: Storage, options: LocalOptio
           if (query.to && key > query.to) return false;
           return true;
         })
+        .filter((item) => (query.locationId ? item.locationId === query.locationId : true))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return paginate(filtered, query.page, query.pageSize);
     },
@@ -218,6 +238,8 @@ export function createLocalPrescriptionApi(storage: Storage, options: LocalOptio
         drugName,
         status: "Pending",
         createdAt: now().toISOString(),
+        locationId: input.locationId,
+        locationName: input.locationName,
       };
       store.prescriptions.unshift(prescription);
       save();

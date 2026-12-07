@@ -17,7 +17,7 @@ export const comingSoonRoutes: ComingSoonRoute[] = [
   { path: "/reports/dispensing", title: "Dispensing report" },
   { path: "/inventory", title: "Inventory / Stock" },
   { path: "/inventory/adjustments", title: "Stock adjustments" },
-  { path: "/settings", title: "Settings" },
+  { path: "/settings/users", title: "Users & Roles" },
 ];
 
 export function titleForPath(pathname: string): string | undefined {

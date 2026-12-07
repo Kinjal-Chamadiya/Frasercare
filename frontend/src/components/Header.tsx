@@ -7,6 +7,7 @@ import { auditActionLabel, statusLabel } from "../domain/status";
 import { formatDateTime } from "../domain/format";
 import type { AuditEvent } from "../domain/types";
 import { CanadaFlag } from "./illustrations";
+import { LocationSwitcher } from "./LocationSwitcher";
 import { Menu, MenuItem, MenuNote } from "./Menu";
 import { useServices } from "./ServicesProvider";
 
@@ -34,7 +35,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <span className="fc-btn-glyph">
               <Plus size={16} />
             </span>
-            Add New
+            <span className="fc-phone-hide">Add New</span>
             <ChevronDown size={16} />
           </button>
         )}
@@ -65,13 +66,14 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         />
       </form>
       <div className="fc-header-tools">
+        <LocationSwitcher />
         <Menu
           label="Language"
           align="end"
           trigger={({ open, toggle }) => (
             <button type="button" className="fc-lang" aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
               <CanadaFlag />
-              Canada (EN)
+              <span className="fc-phone-hide">Canada (EN)</span>
               <ChevronDown size={14} />
             </button>
           )}
@@ -92,7 +94,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 <span className="fc-user-name">{display.name}</span>
                 <span className="fc-user-role">{display.role}</span>
               </span>
-              <ChevronDown size={16} />
+              <ChevronDown className="fc-phone-hide" size={16} />
             </button>
           )}
         >

@@ -21,6 +21,8 @@ export function parsePrescription(value: unknown): Prescription {
     drugName: row.drugName,
     status: row.status,
     createdAt: typeof row.createdAt === "string" ? row.createdAt : "",
+    locationId: typeof row.locationId === "string" ? row.locationId : undefined,
+    locationName: typeof row.locationName === "string" ? row.locationName : undefined,
   };
 }
 

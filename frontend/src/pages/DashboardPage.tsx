@@ -41,6 +41,7 @@ export function DashboardPage() {
     { key: "id", header: "Prescription ID", render: (row) => row.id },
     { key: "patient", header: "Patient Name", render: (row) => row.patientName },
     { key: "drug", header: "Drug Name", render: (row) => row.drugName },
+    { key: "location", header: "Location", render: (row) => row.locationName || "Not assigned" },
     { key: "status", header: "Status", render: (row) => <StatusBadge status={row.status} /> },
     { key: "date", header: "Created Date", render: (row) => formatDate(row.createdAt) },
     {
